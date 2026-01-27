@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { useEffect, useState, useMemo } from "react";
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/hooks/use-auth";
 import type { Issue } from "@/lib/types";
-import { Skeleton } from "@/components/ui/skeleton";
+import { issueStatuses, issuePriorities } from "@/lib/types";
 import {
   Table,
   TableBody,
@@ -14,81 +20,134 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { IssuePriorityBadge } from "./issue-priority-badge";
-import { IssueStatusBadge } from "./issue-status-badge";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { IssueStatusBadge } from "@/components/app/issue-status-badge";
+import { IssuePriorityBadge } from "@/components/app/issue-priority-badge";
+import { formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
 
-export default function IssueList({ view }: { view: "user" | "admin" }) {
+interface IssueListProps {
+  view: "user" | "admin";
+}
+
+export default function IssueList({ view }: IssueListProps) {
   const { user } = useAuth();
   const router = useRouter();
+
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
 
   useEffect(() => {
     if (!user) return;
 
-    let q;
+    let q = query(collection(db, "issues"), orderBy("createdAt", "desc"));
 
-    if (view === "admin") {
-      q = collection(db, "issues");
-    } else {
-      q = query(collection(db, "issues"), where("createdBy", "==", user.uid));
+    if (view === "user") {
+      q = query(
+        collection(db, "issues"),
+        where("createdBy", "==", user.uid),
+        orderBy("createdAt", "desc"),
+      );
     }
 
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const data = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })) as Issue[];
+    const unsub = onSnapshot(q, (snap) => {
+      const data: Issue[] = [];
+      snap.forEach((doc) => {
+        data.push({ id: doc.id, ...doc.data() } as Issue);
+      });
+      setIssues(data);
+      setLoading(false);
+    });
 
-        setIssues(data);
-        setLoading(false);
-      },
-      (error) => {
-        console.error("IssueList error:", error);
-        setLoading(false);
-      },
-    );
-
-    return () => unsubscribe();
+    return () => unsub();
   }, [user, view]);
 
-  if (loading) {
-    return (
-      <div className="bg-white rounded-xl border shadow-sm p-4 space-y-2">
-        {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    );
-  }
+  const filteredIssues = useMemo(() => {
+    return issues.filter((issue) => {
+      const matchesSearch =
+        issue.title.toLowerCase().includes(search.toLowerCase()) ||
+        issue.location.toLowerCase().includes(search.toLowerCase());
 
-  if (issues.length === 0) {
-    return (
-      <div className="bg-white rounded-xl border shadow-sm p-6 text-center text-muted-foreground">
-        No issues found.
-      </div>
-    );
+      const matchesStatus =
+        statusFilter === "all" || issue.status === statusFilter;
+
+      const matchesPriority =
+        priorityFilter === "all" || issue.priority === priorityFilter;
+
+      return matchesSearch && matchesStatus && matchesPriority;
+    });
+  }, [issues, search, statusFilter, priorityFilter]);
+
+  if (loading) {
+    return <Skeleton className="h-64 w-full" />;
   }
 
   return (
-    <div className="bg-white rounded-xl border shadow-sm">
-      <div className="p-4">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Priority</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {issues.map((issue) => (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4">
+        <Input
+          placeholder="Search by title or location..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-sm"
+        />
+
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            {issueStatuses.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue placeholder="All Priorities" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Priorities</SelectItem>
+            {issuePriorities.map((p) => (
+              <SelectItem key={p} value={p}>
+                {p}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Title</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Priority</TableHead>
+            <TableHead>Reported</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredIssues.length > 0 ? (
+            filteredIssues.map((issue) => (
               <TableRow
                 key={issue.id}
-                className="cursor-pointer hover:bg-muted/50"
+                className="cursor-pointer"
                 onClick={() => router.push(`/issues/${issue.id}`)}
               >
                 <TableCell className="font-medium">{issue.title}</TableCell>
@@ -98,11 +157,24 @@ export default function IssueList({ view }: { view: "user" | "admin" }) {
                 <TableCell>
                   <IssuePriorityBadge priority={issue.priority} />
                 </TableCell>
+                <TableCell className="text-muted-foreground text-sm">
+                  {issue.createdAt
+                    ? formatDistanceToNow(issue.createdAt.toDate(), {
+                        addSuffix: true,
+                      })
+                    : "—"}
+                </TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={4} className="text-center h-24">
+                No issues found.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }
