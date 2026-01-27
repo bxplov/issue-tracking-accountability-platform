@@ -118,7 +118,10 @@ export function IssueForm() {
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input
+                  placeholder="e.g. No electricity in Hostel 5"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -132,7 +135,11 @@ export function IssueForm() {
             <FormItem>
               <FormLabel>Description</FormLabel>
               <FormControl>
-                <Textarea className="min-h-[150px]" {...field} />
+                <Textarea
+                  className="min-h-[150px]"
+                  placeholder="e.g. There has been no electricity since last night. Fans and lights are not working and students are facing difficulty."
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -171,7 +178,7 @@ export function IssueForm() {
             <FormItem>
               <FormLabel>Location</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input placeholder="e.g. Hostel 5, 2nd Floor" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
