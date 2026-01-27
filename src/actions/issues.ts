@@ -1,4 +1,4 @@
-"use server";
+//"use server";
 
 import { z } from "zod";
 import { addDoc, collection, doc, serverTimestamp, updateDoc } from "firebase/firestore";
