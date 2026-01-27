@@ -16,7 +16,7 @@ import { Calendar, MapPin, User, Tag, ArrowRight } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { updateIssueStatusAction, updateIssuePriorityAction } from '@/actions/issues';
+import { updateIssueStatus, updateIssuePriority } from "@/lib/updateIssue";
 import { useToast } from '@/hooks/use-toast';
 import AIPrioritySuggestion from '@/components/app/ai-priority-suggestion';
 
@@ -45,24 +45,36 @@ export default function IssueDetailPage({ params }: { params: { id: string } }) 
     return () => unsubscribe();
   }, [params.id]);
 
-  const handleStatusUpdate = (newStatus: typeof issueStatuses[number]) => {
-    startStatusTransition(async () => {
-      const result = await updateIssueStatusAction({ id: params.id, status: newStatus });
-      if (result.success) {
-        toast({ title: 'Success', description: result.message });
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: result.error });
-      }
-    });
-  };
+ const handleStatusUpdate = (newStatus: (typeof issueStatuses)[number]) => {
+   startStatusTransition(async () => {
+     try {
+       await updateIssueStatus(params.id, newStatus);
+       toast({ title: "Success", description: "Status updated" });
+     } catch (error) {
+       console.error(error);
+       toast({
+         variant: "destructive",
+         title: "Error",
+         description: "Failed to update status",
+       });
+     }
+   });
+ };
 
-  const handlePriorityUpdate = (newPriority: typeof issuePriorities[number]) => {
+  const handlePriorityUpdate = (
+    newPriority: (typeof issuePriorities)[number],
+  ) => {
     startPriorityTransition(async () => {
-      const result = await updateIssuePriorityAction({ id: params.id, priority: newPriority });
-      if (result.success) {
-        toast({ title: 'Success', description: result.message });
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: result.error });
+      try {
+        await updateIssuePriority(params.id, newPriority);
+        toast({ title: "Success", description: "Priority updated" });
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update priority",
+        });
       }
     });
   };

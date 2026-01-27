@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Wand2, Lightbulb } from 'lucide-react';
 import { prioritizeIssue, type PrioritizeIssueOutput } from '@/ai/flows/issue-prioritization';
-import { updateIssuePriorityAction } from '@/actions/issues';
+import { updateIssuePriority } from "@/lib/updateIssue";
 import { useToast } from '@/hooks/use-toast';
 import type { Issue, IssuePriority } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -53,18 +53,26 @@ export default function AIPrioritySuggestion({ issue }: AIPrioritySuggestionProp
     if (!suggestion) return;
 
     startUpdateTransition(async () => {
-      const result = await updateIssuePriorityAction({
-        id: issue.id,
-        priority: suggestion.suggestedPriority as IssuePriority,
-      });
-
-      if (result.success) {
-        toast({ title: 'Success', description: 'Priority updated based on AI suggestion.' });
+      try {
+        await updateIssuePriority(
+          issue.id,
+          suggestion.suggestedPriority as IssuePriority,
+        );
+        toast({
+          title: "Success",
+          description: "Priority updated based on AI suggestion.",
+        });
         setShowDialog(false);
         setSuggestion(null);
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: result.error });
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update priority",
+        });
       }
+
     });
   };
 
