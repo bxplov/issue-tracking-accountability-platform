@@ -33,6 +33,7 @@ import { IssueStatusBadge } from "@/components/app/issue-status-badge";
 import { IssuePriorityBadge } from "@/components/app/issue-priority-badge";
 import { formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface IssueListProps {
   view: "user" | "admin";
@@ -46,8 +47,8 @@ export default function IssueList({ view }: IssueListProps) {
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
 
   useEffect(() => {
     if (!user) return;
@@ -62,16 +63,16 @@ export default function IssueList({ view }: IssueListProps) {
       );
     }
 
-    const unsub = onSnapshot(q, (snap) => {
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       const data: Issue[] = [];
-      snap.forEach((doc) => {
+      snapshot.forEach((doc) => {
         data.push({ id: doc.id, ...doc.data() } as Issue);
       });
       setIssues(data);
       setLoading(false);
     });
 
-    return () => unsub();
+    return () => unsubscribe();
   }, [user, view]);
 
   const filteredIssues = useMemo(() => {
@@ -91,90 +92,101 @@ export default function IssueList({ view }: IssueListProps) {
   }, [issues, search, statusFilter, priorityFilter]);
 
   if (loading) {
-    return <Skeleton className="h-64 w-full" />;
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-4">
-        <Input
-          placeholder="Search by title or location..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-        />
+    <Card>
+      <CardHeader>
+        <CardTitle>All Issues</CardTitle>
+        <div className="flex flex-wrap gap-4 mt-4">
+          <Input
+            placeholder="Search by title or location..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="max-w-sm"
+          />
 
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            {issueStatuses.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              {issueStatuses.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="All Priorities" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Priorities</SelectItem>
-            {issuePriorities.map((p) => (
-              <SelectItem key={p} value={p}>
-                {p}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="All Priorities" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Priorities</SelectItem>
+              {issuePriorities.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Title</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Reported</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredIssues.length > 0 ? (
-            filteredIssues.map((issue) => (
-              <TableRow
-                key={issue.id}
-                className="cursor-pointer"
-                onClick={() => router.push(`/issues/${issue.id}`)}
-              >
-                <TableCell className="font-medium">{issue.title}</TableCell>
-                <TableCell>
-                  <IssueStatusBadge status={issue.status} />
-                </TableCell>
-                <TableCell>
-                  <IssuePriorityBadge priority={issue.priority} />
-                </TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {issue.createdAt
-                    ? formatDistanceToNow(issue.createdAt.toDate(), {
-                        addSuffix: true,
-                      })
-                    : "—"}
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Title</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Priority</TableHead>
+              <TableHead>Reported</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredIssues.length > 0 ? (
+              filteredIssues.map((issue) => (
+                <TableRow
+                  key={issue.id}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/issues/${issue.id}`)}
+                >
+                  <TableCell className="font-medium">{issue.title}</TableCell>
+                  <TableCell>
+                    <IssueStatusBadge status={issue.status} />
+                  </TableCell>
+                  <TableCell>
+                    <IssuePriorityBadge priority={issue.priority} />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {issue.createdAt
+                      ? formatDistanceToNow(issue.createdAt.toDate(), {
+                          addSuffix: true,
+                        })
+                      : "—"}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center h-24">
+                  No issues found.
                 </TableCell>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={4} className="text-center h-24">
-                No issues found.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
