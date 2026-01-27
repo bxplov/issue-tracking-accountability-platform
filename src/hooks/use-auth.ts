@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
 interface UserProfile {
@@ -27,30 +27,26 @@ export function useAuth() {
 
       setUser(firebaseUser);
 
-      try {
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const snap = await getDoc(userRef);
+      const userRef = doc(db, "users", firebaseUser.uid);
+      const snap = await getDoc(userRef);
 
-        if (snap.exists()) {
-          setUserProfile({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email ?? "",
-            role: snap.data().role || "user",
-          });
-        } else {
-          // 🔑 IMPORTANT: auto-create user doc if missing
-          setUserProfile({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email ?? "",
-            role: "user",
-          });
-        }
-      } catch (error) {
-        console.error("Auth profile error:", error);
-        setUserProfile(null);
-      } finally {
-        setLoading(false);
+      // ✅ Auto-create user profile if missing
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          email: firebaseUser.email,
+          role: "user",
+        });
       }
+
+      const finalSnap = snap.exists() ? snap : await getDoc(userRef);
+
+      setUserProfile({
+        uid: firebaseUser.uid,
+        email: firebaseUser.email ?? "",
+        role: finalSnap.data()?.role ?? "user",
+      });
+
+      setLoading(false);
     });
 
     return () => unsubscribe();
