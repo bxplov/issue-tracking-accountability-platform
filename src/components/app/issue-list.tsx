@@ -30,10 +30,8 @@ export default function IssueList({ view }: { view: "user" | "admin" }) {
     let q;
 
     if (view === "admin") {
-      // ✅ Admin: fetch ALL issues
       q = collection(db, "issues");
     } else {
-      // ✅ User: fetch ONLY own issues
       q = query(collection(db, "issues"), where("createdBy", "==", user.uid));
     }
 
@@ -59,7 +57,7 @@ export default function IssueList({ view }: { view: "user" | "admin" }) {
 
   if (loading) {
     return (
-      <div className="space-y-2">
+      <div className="bg-white rounded-xl border shadow-sm p-4 space-y-2">
         {[...Array(5)].map((_, i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
@@ -69,38 +67,42 @@ export default function IssueList({ view }: { view: "user" | "admin" }) {
 
   if (issues.length === 0) {
     return (
-      <div className="text-center text-muted-foreground py-6">
+      <div className="bg-white rounded-xl border shadow-sm p-6 text-center text-muted-foreground">
         No issues found.
       </div>
     );
   }
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Title</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Priority</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {issues.map((issue) => (
-          <TableRow
-            key={issue.id}
-            className="cursor-pointer"
-            onClick={() => router.push(`/issues/${issue.id}`)}
-          >
-            <TableCell className="font-medium">{issue.title}</TableCell>
-            <TableCell>
-              <IssueStatusBadge status={issue.status} />
-            </TableCell>
-            <TableCell>
-              <IssuePriorityBadge priority={issue.priority} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="bg-white rounded-xl border shadow-sm">
+      <div className="p-4">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Title</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Priority</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {issues.map((issue) => (
+              <TableRow
+                key={issue.id}
+                className="cursor-pointer hover:bg-muted/50"
+                onClick={() => router.push(`/issues/${issue.id}`)}
+              >
+                <TableCell className="font-medium">{issue.title}</TableCell>
+                <TableCell>
+                  <IssueStatusBadge status={issue.status} />
+                </TableCell>
+                <TableCell>
+                  <IssuePriorityBadge priority={issue.priority} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
   );
 }
