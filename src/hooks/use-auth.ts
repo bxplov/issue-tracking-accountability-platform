@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
 interface UserProfile {
   uid: string;
   email: string;
   role: "admin" | "user";
+  createdAt?: any;
 }
 
 export function useAuth() {
@@ -30,11 +31,12 @@ export function useAuth() {
       const userRef = doc(db, "users", firebaseUser.uid);
       const snap = await getDoc(userRef);
 
-      // ✅ Auto-create user profile if missing
+      // ✅ Auto-create user profile with createdAt
       if (!snap.exists()) {
         await setDoc(userRef, {
           email: firebaseUser.email,
           role: "user",
+          createdAt: serverTimestamp(),
         });
       }
 
@@ -44,6 +46,7 @@ export function useAuth() {
         uid: firebaseUser.uid,
         email: firebaseUser.email ?? "",
         role: finalSnap.data()?.role ?? "user",
+        createdAt: finalSnap.data()?.createdAt,
       });
 
       setLoading(false);
