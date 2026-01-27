@@ -88,7 +88,7 @@ export default function LoginPage() {
                   <FormControl>
                     <Input
                       {...field}
-                      placeholder="name@example.com"
+                      placeholder="yourname@email.com"
                       className="placeholder:opacity-50"
                     />
                   </FormControl>
